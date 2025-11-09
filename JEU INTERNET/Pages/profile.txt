@@ -1,0 +1,275 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowLeft, User, Trophy, Target, Coins, TrendingUp, Award, Zap } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Progress } from '@/components/ui/progress';
+
+export default function Profile() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    base44.auth.me().then(setUser).catch(() => setUser(null));
+  }, []);
+
+  const { data: profileList, isLoading } = useQuery({
+    queryKey: ['playerProfile', user?.id],
+    queryFn: () => base44.entities.PlayerProfile.filter({ created_by: user?.email }),
+    enabled: !!user,
+    initialData: []
+  });
+
+  const profile = profileList?.[0];
+
+  const { data: allRuns } = useQuery({
+    queryKey: ['allRuns', user?.id],
+    queryFn: () => base44.entities.GameRun.filter({ created_by: user?.email }),
+    enabled: !!user,
+    initialData: []
+  });
+
+  if (isLoading || !profile) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 flex items-center justify-center">
+        <div className="text-center text-white">
+          <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div>Loading profile...</div>
+        </div>
+      </div>
+    );
+  }
+
+  const xpToNextLevel = profile.level * 100;
+  const xpProgress = (profile.xp % 100) / 100 * 100;
+
+  const achievements = [
+    {
+      name: 'First Steps',
+      description: 'Complete your first run',
+      icon: Trophy,
+      earned: profile.total_runs >= 1
+    },
+    {
+      name: 'Coin Collector',
+      description: 'Collect 100 coins',
+      icon: Coins,
+      earned: profile.total_coins_collected >= 100
+    },
+    {
+      name: 'Distance Runner',
+      description: 'Run 1000 meters total',
+      icon: Target,
+      earned: profile.total_distance >= 1000
+    },
+    {
+      name: 'Obstacle Master',
+      description: 'Dodge 100 obstacles',
+      icon: Zap,
+      earned: profile.obstacles_dodged >= 100
+    },
+    {
+      name: 'Level 10',
+      description: 'Reach level 10',
+      icon: TrendingUp,
+      earned: profile.level >= 10
+    },
+    {
+      name: 'High Roller',
+      description: 'Reach a best run of 500m',
+      icon: Award,
+      earned: profile.best_run >= 500
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
+      <div className="max-w-6xl mx-auto p-6">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <Button
+            variant="outline"
+            onClick={() => navigate(createPageUrl('Home'))}
+            className="gap-2 bg-white/10 border-white/20 text-white hover:bg-white/20"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </Button>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-12"
+        >
+          <div className="w-24 h-24 mx-auto mb-4 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+            <User className="w-12 h-12 text-white" />
+          </div>
+          <h1 className="text-4xl font-bold text-white mb-2">
+            {user?.full_name || 'Runner'}
+          </h1>
+          <p className="text-xl text-white/80">Level {profile.level} Runner</p>
+        </motion.div>
+
+        {/* Level Progress */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="mb-8"
+        >
+          <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-white font-semibold">Level {profile.level}</span>
+                <span className="text-white/70">{profile.xp % 100} / {xpToNextLevel} XP</span>
+              </div>
+              <Progress value={xpProgress} className="h-3" />
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <Target className="w-5 h-5" />
+                  Distance Stats
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-white/70">Best Run</span>
+                  <span className="text-white font-bold">{profile.best_run}m</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-white/70">Total Distance</span>
+                  <span className="text-white font-bold">{profile.total_distance}m</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-white/70">Average</span>
+                  <span className="text-white font-bold">
+                    {profile.total_runs > 0 ? Math.floor(profile.total_distance / profile.total_runs) : 0}m
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <Coins className="w-5 h-5" />
+                  Coins & Runs
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-white/70">Current Coins</span>
+                  <span className="text-white font-bold">{profile.coins}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-white/70">Total Collected</span>
+                  <span className="text-white font-bold">{profile.total_coins_collected}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-white/70">Total Runs</span>
+                  <span className="text-white font-bold">{profile.total_runs}</span>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+          >
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <Zap className="w-5 h-5" />
+                  Skill Stats
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-white/70">Obstacles Dodged</span>
+                  <span className="text-white font-bold">{profile.obstacles_dodged}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-white/70">Characters Unlocked</span>
+                  <span className="text-white font-bold">{profile.unlocked_characters.length}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-white/70">Current Level</span>
+                  <span className="text-white font-bold">{profile.level}</span>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+
+        {/* Achievements */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+        >
+          <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white text-2xl">Achievements</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {achievements.map((achievement, index) => (
+                  <motion.div
+                    key={achievement.name}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.6 + index * 0.05 }}
+                    className={`
+                      p-4 rounded-xl border-2 transition-all
+                      ${achievement.earned 
+                        ? 'bg-gradient-to-br from-yellow-500/20 to-orange-500/20 border-yellow-500' 
+                        : 'bg-white/5 border-white/20 opacity-50'
+                      }
+                    `}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className={`
+                        w-12 h-12 rounded-lg flex items-center justify-center
+                        ${achievement.earned ? 'bg-yellow-500' : 'bg-white/10'}
+                      `}>
+                        <achievement.icon className={`w-6 h-6 ${achievement.earned ? 'text-white' : 'text-white/50'}`} />
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-bold text-white mb-1">{achievement.name}</h4>
+                        <p className="text-sm text-white/70">{achievement.description}</p>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+    </div>
+  );
+}

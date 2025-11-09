@@ -1,0 +1,70 @@
+{
+  "name": "PlayerProfile",
+  "type": "object",
+  "properties": {
+    "coins": {
+      "type": "number",
+      "default": 0,
+      "description": "Total coins collected"
+    },
+    "level": {
+      "type": "number",
+      "default": 1,
+      "description": "Player level"
+    },
+    "xp": {
+      "type": "number",
+      "default": 0,
+      "description": "Experience points"
+    },
+    "total_distance": {
+      "type": "number",
+      "default": 0,
+      "description": "Total distance run in meters"
+    },
+    "best_run": {
+      "type": "number",
+      "default": 0,
+      "description": "Best run distance"
+    },
+    "total_runs": {
+      "type": "number",
+      "default": 0,
+      "description": "Total number of runs"
+    },
+    "unlocked_characters": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "default"
+      ],
+      "description": "Array of unlocked character IDs"
+    },
+    "current_character": {
+      "type": "string",
+      "default": "default",
+      "description": "Currently selected character"
+    },
+    "daily_challenges_completed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Array of completed daily challenge dates"
+    },
+    "total_coins_collected": {
+      "type": "number",
+      "default": 0,
+      "description": "Lifetime coins collected"
+    },
+    "obstacles_dodged": {
+      "type": "number",
+      "default": 0,
+      "description": "Total obstacles successfully dodged"
+    }
+  },
+  "required": []
+}

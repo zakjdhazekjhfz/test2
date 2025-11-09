@@ -1,0 +1,333 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Play, Trophy, ShoppingBag, User, Target, Coins, Award, TrendingUp, Calendar } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { format } from 'date-fns';
+
+export default function Home() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    base44.auth.me().then(setUser).catch(() => setUser(null));
+  }, []);
+
+  const { data: profileList, isLoading } = useQuery({
+    queryKey: ['playerProfile', user?.id],
+    queryFn: () => base44.entities.PlayerProfile.filter({ created_by: user?.email }),
+    enabled: !!user,
+    initialData: []
+  });
+
+  const createProfileMutation = useMutation({
+    mutationFn: () => base44.entities.PlayerProfile.create({
+      coins: 0,
+      level: 1,
+      xp: 0,
+      total_distance: 0,
+      best_run: 0,
+      total_runs: 0,
+      unlocked_characters: ['default'],
+      current_character: 'default',
+      daily_challenges_completed: [],
+      total_coins_collected: 0,
+      obstacles_dodged: 0
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['playerProfile'] });
+    }
+  });
+
+  useEffect(() => {
+    if (user && profileList && profileList.length === 0 && !isLoading) {
+      createProfileMutation.mutate();
+    }
+  }, [user, profileList, isLoading]);
+
+  const profile = profileList?.[0] || {
+    coins: 0,
+    level: 1,
+    xp: 0,
+    total_distance: 0,
+    best_run: 0,
+    total_runs: 0,
+    unlocked_characters: ['default'],
+    current_character: 'default'
+  };
+
+  const { data: recentRuns } = useQuery({
+    queryKey: ['recentRuns', user?.id],
+    queryFn: () => base44.entities.GameRun.filter({ created_by: user?.email }, '-created_date', 5),
+    enabled: !!user,
+    initialData: []
+  });
+
+  const today = format(new Date(), 'yyyy-MM-dd');
+
+  const { data: dailyChallenges } = useQuery({
+    queryKey: ['dailyChallenges', user?.id],
+    queryFn: () => base44.entities.DailyChallenge.filter({ created_by: user?.email }),
+    enabled: !!user,
+    initialData: []
+  });
+
+  const todayChallenges = dailyChallenges.filter(c => c.challenge_date === today);
+  const completedToday = todayChallenges.filter(c => c.completed).length;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
+      <div className="max-w-7xl mx-auto p-6">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-12 pt-8"
+        >
+          <div className="text-6xl mb-4">🏃‍♂️</div>
+          <h1 className="text-6xl font-bold text-white mb-4">
+            Speed Runner
+          </h1>
+          <p className="text-xl text-white/80">
+            {user ? `Welcome back, ${user.full_name?.split(' ')[0] || 'Runner'}!` : 'Welcome, Runner!'}
+          </p>
+        </motion.div>
+
+        {/* Main Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+          >
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-xl bg-yellow-500 flex items-center justify-center">
+                    <Coins className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-3xl font-bold text-white">{profile.coins}</div>
+                    <div className="text-sm text-white/70">Coins</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-xl bg-blue-500 flex items-center justify-center">
+                    <Target className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-3xl font-bold text-white">{profile.best_run}m</div>
+                    <div className="text-sm text-white/70">Best Run</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-xl bg-purple-500 flex items-center justify-center">
+                    <TrendingUp className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-3xl font-bold text-white">Level {profile.level}</div>
+                    <div className="text-sm text-white/70">{profile.xp} XP</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+          >
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-xl bg-pink-500 flex items-center justify-center">
+                    <Trophy className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <div className="text-3xl font-bold text-white">{profile.total_runs}</div>
+                    <div className="text-sm text-white/70">Total Runs</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+
+        {/* Main Actions */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.5 }}
+          className="mb-8"
+        >
+          <Card className="bg-gradient-to-r from-green-500 to-emerald-600 border-none overflow-hidden">
+            <CardContent className="p-12 text-center relative">
+              <div className="absolute inset-0 bg-white/10" style={{
+                backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)',
+                backgroundSize: '40px 40px'
+              }} />
+              <div className="relative">
+                <Play className="w-20 h-20 mx-auto mb-4 text-white" />
+                <h2 className="text-4xl font-bold text-white mb-4">Ready to Run?</h2>
+                <p className="text-white/90 mb-6 text-lg">
+                  Dodge obstacles, collect coins, grab power-ups, and set new records!
+                </p>
+                <Button
+                  onClick={() => navigate(createPageUrl('Game'))}
+                  size="lg"
+                  className="h-16 px-12 text-xl bg-white text-green-600 hover:bg-gray-100"
+                >
+                  <Play className="w-6 h-6 mr-2" />
+                  Start Running
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Secondary Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+          >
+            <Card 
+              className="bg-white/10 backdrop-blur-sm border-white/20 cursor-pointer hover:bg-white/20 transition-all"
+              onClick={() => navigate(createPageUrl('Challenges'))}
+            >
+              <CardContent className="p-8 text-center">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-orange-500 flex items-center justify-center relative">
+                  <Calendar className="w-8 h-8 text-white" />
+                  {completedToday > 0 && (
+                    <div className="absolute -top-1 -right-1 bg-green-500 text-white text-xs w-6 h-6 rounded-full flex items-center justify-center font-bold">
+                      {completedToday}
+                    </div>
+                  )}
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">Daily Challenges</h3>
+                <p className="text-white/70">Earn bonus rewards</p>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7 }}
+          >
+            <Card 
+              className="bg-white/10 backdrop-blur-sm border-white/20 cursor-pointer hover:bg-white/20 transition-all"
+              onClick={() => navigate(createPageUrl('Shop'))}
+            >
+              <CardContent className="p-8 text-center">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-yellow-500 flex items-center justify-center">
+                  <ShoppingBag className="w-8 h-8 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">Character Shop</h3>
+                <p className="text-white/70">Unlock new characters</p>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.8 }}
+          >
+            <Card 
+              className="bg-white/10 backdrop-blur-sm border-white/20 cursor-pointer hover:bg-white/20 transition-all"
+              onClick={() => navigate(createPageUrl('Leaderboard'))}
+            >
+              <CardContent className="p-8 text-center">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-purple-500 flex items-center justify-center">
+                  <Trophy className="w-8 h-8 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">Leaderboard</h3>
+                <p className="text-white/70">Top runners worldwide</p>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.9 }}
+          >
+            <Card 
+              className="bg-white/10 backdrop-blur-sm border-white/20 cursor-pointer hover:bg-white/20 transition-all"
+              onClick={() => navigate(createPageUrl('Profile'))}
+            >
+              <CardContent className="p-8 text-center">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-blue-500 flex items-center justify-center">
+                  <User className="w-8 h-8 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">Profile</h3>
+                <p className="text-white/70">View your stats</p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+
+        {/* Recent Runs */}
+        {recentRuns && recentRuns.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.0 }}
+          >
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+              <CardContent className="p-6">
+                <h3 className="text-xl font-bold text-white mb-4">Recent Runs</h3>
+                <div className="space-y-3">
+                  {recentRuns.map((run, index) => (
+                    <div key={run.id} className="flex items-center justify-between bg-white/5 rounded-lg p-4">
+                      <div className="flex items-center gap-4">
+                        <div className="text-2xl font-bold text-white/50">#{index + 1}</div>
+                        <div>
+                          <div className="text-white font-semibold">{run.distance}m</div>
+                          <div className="text-white/60 text-sm">{run.coins_collected} coins</div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-white font-bold">Score: {run.score}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}

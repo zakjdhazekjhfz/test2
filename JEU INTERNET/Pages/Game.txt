@@ -1,0 +1,226 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import GameScene from '../components/runner/GameScene';
+import GameHUD from '../components/runner/GameHUD';
+import GameOverModal from '../components/runner/GameOverModal';
+import { toast } from 'sonner';
+
+export default function Game() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [user, setUser] = useState(null);
+  const [gameState, setGameState] = useState({
+    distance: 0,
+    coins: 0,
+    score: 0,
+    obstaclesDodged: 0,
+    powerUps: {
+      shield: false,
+      magnet: false,
+      doublePoints: false,
+      speedBoost: false
+    }
+  });
+  const [showGameOver, setShowGameOver] = useState(false);
+  const [finalStats, setFinalStats] = useState(null);
+  const [rewards, setRewards] = useState(null);
+  const [isNewRecord, setIsNewRecord] = useState(false);
+
+  useEffect(() => {
+    base44.auth.me().then(setUser).catch(() => setUser(null));
+  }, []);
+
+  const { data: profileList } = useQuery({
+    queryKey: ['playerProfile', user?.id],
+    queryFn: () => base44.entities.PlayerProfile.filter({ created_by: user?.email }),
+    enabled: !!user,
+    initialData: []
+  });
+
+  const profile = profileList?.[0];
+
+  const createRunMutation = useMutation({
+    mutationFn: (runData) => base44.entities.GameRun.create(runData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['recentRuns'] });
+      queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+    }
+  });
+
+  const updateProfileMutation = useMutation({
+    mutationFn: (data) => base44.entities.PlayerProfile.update(profile.id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['playerProfile'] });
+    }
+  });
+
+  const handleGameOver = async (stats) => {
+    const safeStats = {
+      distance: stats?.distance || 0,
+      coins: stats?.coins || 0,
+      obstaclesDodged: stats?.obstaclesDodged || 0
+    };
+
+    const finalScore = safeStats.distance + (safeStats.coins * 10) + (safeStats.obstaclesDodged * 5);
+    const finalStatsData = {
+      ...safeStats,
+      score: finalScore
+    };
+    
+    setFinalStats(finalStatsData);
+
+    await createRunMutation.mutateAsync({
+      distance: safeStats.distance,
+      coins_collected: safeStats.coins,
+      score: finalScore,
+      character_used: profile?.current_character || 'default',
+      obstacles_dodged: safeStats.obstaclesDodged,
+      duration: Math.floor(safeStats.distance / 2),
+      player_name: user?.full_name || 'Anonymous'
+    });
+
+    if (profile) {
+      const newRecord = safeStats.distance > profile.best_run;
+      setIsNewRecord(newRecord);
+
+      const xpGained = Math.floor(safeStats.distance / 10) + safeStats.coins;
+      const newXP = profile.xp + xpGained;
+      const newLevel = Math.floor(newXP / 100) + 1;
+
+      await updateProfileMutation.mutateAsync({
+        coins: profile.coins + safeStats.coins,
+        level: newLevel,
+        xp: newXP,
+        total_distance: profile.total_distance + safeStats.distance,
+        best_run: Math.max(profile.best_run, safeStats.distance),
+        total_runs: profile.total_runs + 1,
+        total_coins_collected: profile.total_coins_collected + safeStats.coins,
+        obstacles_dodged: profile.obstacles_dodged + safeStats.obstaclesDodged
+      });
+
+      setRewards({
+        coins: safeStats.coins,
+        xp: xpGained
+      });
+    }
+
+    setShowGameOver(true);
+  };
+
+  const handleCoinCollect = (isDoublePoints) => {
+    setGameState(prev => ({
+      ...prev,
+      coins: prev.coins + 1,
+      score: prev.score + (isDoublePoints ? 20 : 10)
+    }));
+  };
+
+  const handleDistanceUpdate = (distance) => {
+    setGameState(prev => ({
+      ...prev,
+      distance,
+      score: distance + (prev.coins * 10) + (prev.obstaclesDodged * 5)
+    }));
+  };
+
+  const handleObstacleDodge = () => {
+    setGameState(prev => ({
+      ...prev,
+      obstaclesDodged: prev.obstaclesDodged + 1,
+      score: prev.score + 5
+    }));
+  };
+
+  const handlePowerUpCollect = (type) => {
+    setGameState(prev => ({
+      ...prev,
+      powerUps: {
+        ...prev.powerUps,
+        [type]: true
+      }
+    }));
+
+    const powerUpNames = {
+      shield: '🛡️ Shield Active!',
+      magnet: '🧲 Coin Magnet!',
+      doublePoints: '⭐ Double Points!',
+      speedBoost: '⚡ Speed Boost!'
+    };
+
+    toast.success(powerUpNames[type]);
+  };
+
+  const handlePlayAgain = () => {
+    window.location.reload();
+  };
+
+  const handleMenuReturn = () => {
+    navigate(createPageUrl('Home'));
+  };
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 flex items-center justify-center">
+        <div className="text-center text-white">
+          <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div>Loading game...</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative w-full h-screen overflow-hidden bg-black">
+      <GameScene
+        onGameOver={handleGameOver}
+        onCoinCollect={handleCoinCollect}
+        onDistanceUpdate={handleDistanceUpdate}
+        onObstacleDodge={handleObstacleDodge}
+        onPowerUpCollect={handlePowerUpCollect}
+        characterId={profile.current_character}
+      />
+      
+      <GameHUD
+        distance={gameState.distance}
+        coins={gameState.coins}
+        score={gameState.score}
+        activePowerUps={gameState.powerUps}
+      />
+
+      {finalStats && (
+        <GameOverModal
+          isOpen={showGameOver}
+          onClose={handleMenuReturn}
+          onPlayAgain={handlePlayAgain}
+          stats={finalStats}
+          rewards={rewards}
+          isNewRecord={isNewRecord}
+        />
+      )}
+
+      {/* Desktop controls hint */}
+      <div className="hidden md:block fixed bottom-8 left-1/2 -translate-x-1/2 z-10">
+        <div className="bg-black/60 backdrop-blur-sm rounded-2xl px-8 py-4 text-white">
+          <div className="flex items-center gap-8 text-sm">
+            <div className="flex items-center gap-2">
+              <kbd className="px-3 py-1 bg-white/20 rounded">←</kbd>
+              <kbd className="px-3 py-1 bg-white/20 rounded">→</kbd>
+              <span>Move</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <kbd className="px-3 py-1 bg-white/20 rounded">↑</kbd>
+              <span>Jump</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <kbd className="px-3 py-1 bg-white/20 rounded">↓</kbd>
+              <span>Slide</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

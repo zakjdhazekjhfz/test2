@@ -1,0 +1,177 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Coins } from 'lucide-react';
+import { motion } from 'framer-motion';
+import CharacterCard from '../components/runner/CharacterCard';
+import { toast } from 'sonner';
+
+const CHARACTERS = [
+  {
+    id: 'default',
+    name: 'Runner',
+    description: 'The classic runner',
+    emoji: '🏃',
+    price: 0,
+    gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+  },
+  {
+    id: 'red',
+    name: 'Speedster',
+    description: 'Fast and furious',
+    emoji: '🏃‍♀️',
+    price: 100,
+    gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)'
+  },
+  {
+    id: 'green',
+    name: 'Forest Runner',
+    description: 'Nature lover',
+    emoji: '🧝',
+    price: 200,
+    gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)'
+  },
+  {
+    id: 'purple',
+    name: 'Night Runner',
+    description: 'Master of darkness',
+    emoji: '🦹',
+    price: 300,
+    gradient: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)'
+  },
+  {
+    id: 'gold',
+    name: 'Champion',
+    description: 'The ultimate runner',
+    emoji: '👑',
+    price: 500,
+    gradient: 'linear-gradient(135deg, #ffd89b 0%, #19547b 100%)'
+  },
+  {
+    id: 'ninja',
+    name: 'Ninja',
+    description: 'Silent and swift',
+    emoji: '🥷',
+    price: 400,
+    gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+  }
+];
+
+export default function Shop() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    base44.auth.me().then(setUser).catch(() => setUser(null));
+  }, []);
+
+  const { data: profileList } = useQuery({
+    queryKey: ['playerProfile', user?.id],
+    queryFn: () => base44.entities.PlayerProfile.filter({ created_by: user?.email }),
+    enabled: !!user,
+    initialData: []
+  });
+
+  const profile = profileList?.[0];
+
+  const updateProfileMutation = useMutation({
+    mutationFn: (data) => base44.entities.PlayerProfile.update(profile.id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['playerProfile'] });
+    }
+  });
+
+  const handleUnlock = async (character) => {
+    if (!profile) return;
+
+    if (profile.coins < character.price) {
+      toast.error('Not enough coins!');
+      return;
+    }
+
+    await updateProfileMutation.mutateAsync({
+      coins: profile.coins - character.price,
+      unlocked_characters: [...profile.unlocked_characters, character.id]
+    });
+
+    toast.success(`Unlocked ${character.name}!`);
+  };
+
+  const handleSelect = async (character) => {
+    if (!profile) return;
+
+    await updateProfileMutation.mutateAsync({
+      current_character: character.id
+    });
+
+    toast.success(`Selected ${character.name}!`);
+  };
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 flex items-center justify-center">
+        <div className="text-center text-white">
+          <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div>Loading shop...</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
+      <div className="max-w-7xl mx-auto p-6">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <Button
+            variant="outline"
+            onClick={() => navigate(createPageUrl('Home'))}
+            className="gap-2 bg-white/10 border-white/20 text-white hover:bg-white/20"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </Button>
+
+          <div className="bg-white/10 backdrop-blur-sm rounded-full px-6 py-3 flex items-center gap-2 border border-white/20">
+            <Coins className="w-6 h-6 text-yellow-400" />
+            <span className="text-2xl font-bold text-white">{profile.coins}</span>
+          </div>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-12"
+        >
+          <div className="text-6xl mb-4">🏪</div>
+          <h1 className="text-5xl font-bold text-white mb-4">Character Shop</h1>
+          <p className="text-xl text-white/80">Unlock new characters with your coins</p>
+        </motion.div>
+
+        {/* Characters Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {CHARACTERS.map((character, index) => (
+            <motion.div
+              key={character.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.1 }}
+            >
+              <CharacterCard
+                character={character}
+                isUnlocked={profile.unlocked_characters.includes(character.id)}
+                isSelected={profile.current_character === character.id}
+                onSelect={() => handleSelect(character)}
+                onUnlock={() => handleUnlock(character)}
+              />
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

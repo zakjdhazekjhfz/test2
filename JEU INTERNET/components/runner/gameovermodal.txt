@@ -1,0 +1,123 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Trophy, Coins, Target, TrendingUp, Award } from 'lucide-react';
+
+export default function GameOverModal({ 
+  isOpen, 
+  onClose, 
+  onPlayAgain,
+  stats,
+  rewards,
+  isNewRecord
+}) {
+  // Add null check for stats
+  if (!stats) return null;
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-md border-none p-0 overflow-hidden">
+        <div className="bg-gradient-to-br from-purple-600 via-pink-600 to-red-600 p-8 text-center">
+          <motion.div
+            initial={{ scale: 0, rotate: -180 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: "spring", duration: 0.8 }}
+            className="mb-6"
+          >
+            <div className="inline-flex items-center justify-center w-24 h-24 bg-white rounded-full shadow-2xl">
+              <Trophy className="w-12 h-12 text-yellow-500" />
+            </div>
+          </motion.div>
+
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="text-4xl font-bold text-white mb-2"
+          >
+            Run Complete!
+          </motion.h2>
+
+          {isNewRecord && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.4 }}
+              className="flex items-center justify-center gap-2 mb-4"
+            >
+              <Award className="w-5 h-5 text-yellow-300" />
+              <span className="text-yellow-300 font-semibold">New Personal Best!</span>
+            </motion.div>
+          )}
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+            className="bg-white rounded-2xl p-6 mb-6"
+          >
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              <div className="text-center">
+                <Target className="w-8 h-8 mx-auto mb-2 text-blue-600" />
+                <div className="text-3xl font-bold text-gray-800">{stats.distance || 0}m</div>
+                <div className="text-sm text-gray-500">Distance</div>
+              </div>
+              <div className="text-center">
+                <Coins className="w-8 h-8 mx-auto mb-2 text-yellow-600" />
+                <div className="text-3xl font-bold text-gray-800">{stats.coins || 0}</div>
+                <div className="text-sm text-gray-500">Coins</div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between bg-gradient-to-r from-purple-100 to-pink-100 rounded-xl p-4">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-purple-600" />
+                <span className="font-semibold text-gray-800">Final Score</span>
+              </div>
+              <div className="text-2xl font-bold text-purple-600">{stats.score || 0}</div>
+            </div>
+
+            {rewards && (
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.7 }}
+                className="mt-4 space-y-2"
+              >
+                {rewards.coins > 0 && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">Coins Earned</span>
+                    <span className="font-semibold text-yellow-600">+{rewards.coins}</span>
+                  </div>
+                )}
+                {rewards.xp > 0 && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">XP Gained</span>
+                    <span className="font-semibold text-blue-600">+{rewards.xp}</span>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </motion.div>
+
+          <div className="flex gap-3">
+            <Button
+              onClick={onClose}
+              variant="outline"
+              className="flex-1 h-12 bg-white hover:bg-gray-100 text-gray-800 font-semibold"
+            >
+              Menu
+            </Button>
+            <Button
+              onClick={onPlayAgain}
+              className="flex-1 h-12 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-semibold"
+            >
+              Play Again
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

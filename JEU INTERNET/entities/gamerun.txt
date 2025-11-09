@@ -1,0 +1,39 @@
+{
+  "name": "GameRun",
+  "type": "object",
+  "properties": {
+    "distance": {
+      "type": "number",
+      "description": "Distance traveled in meters"
+    },
+    "coins_collected": {
+      "type": "number",
+      "description": "Coins collected in this run"
+    },
+    "score": {
+      "type": "number",
+      "description": "Final score"
+    },
+    "character_used": {
+      "type": "string",
+      "description": "Character ID used"
+    },
+    "obstacles_dodged": {
+      "type": "number",
+      "description": "Obstacles dodged in this run"
+    },
+    "duration": {
+      "type": "number",
+      "description": "Run duration in seconds"
+    },
+    "player_name": {
+      "type": "string",
+      "description": "Player name for leaderboard"
+    }
+  },
+  "required": [
+    "distance",
+    "coins_collected",
+    "score"
+  ]
+}

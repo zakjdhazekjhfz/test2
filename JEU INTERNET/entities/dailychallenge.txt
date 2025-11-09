@@ -1,0 +1,48 @@
+{
+  "name": "DailyChallenge",
+  "type": "object",
+  "properties": {
+    "challenge_date": {
+      "type": "string",
+      "description": "Date of the challenge (YYYY-MM-DD)"
+    },
+    "challenge_type": {
+      "type": "string",
+      "enum": [
+        "distance",
+        "coins",
+        "obstacles",
+        "perfect_run"
+      ],
+      "description": "Type of challenge"
+    },
+    "target_value": {
+      "type": "number",
+      "description": "Target value to achieve"
+    },
+    "reward_coins": {
+      "type": "number",
+      "description": "Coins reward for completion"
+    },
+    "reward_type": {
+      "type": "string",
+      "description": "Type of reward (coins, character, etc)"
+    },
+    "completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the challenge is completed"
+    },
+    "progress": {
+      "type": "number",
+      "default": 0,
+      "description": "Current progress towards target"
+    }
+  },
+  "required": [
+    "challenge_date",
+    "challenge_type",
+    "target_value",
+    "reward_coins"
+  ]
+}

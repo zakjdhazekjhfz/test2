@@ -1,0 +1,95 @@
+import React from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Coins, Trophy, Target, Shield, Magnet, Zap, Star } from 'lucide-react';
+
+export default function GameHUD({ distance, coins, score, activePowerUps }) {
+  const powerUpIcons = {
+    shield: { icon: Shield, color: 'text-cyan-400', label: 'Shield' },
+    magnet: { icon: Magnet, color: 'text-pink-400', label: 'Magnet' },
+    doublePoints: { icon: Star, color: 'text-yellow-400', label: '2x Points' },
+    speedBoost: { icon: Zap, color: 'text-orange-400', label: 'Speed Boost' }
+  };
+
+  return (
+    <div className="fixed top-0 left-0 right-0 z-10 p-4 pointer-events-none">
+      <div className="max-w-7xl mx-auto flex justify-between items-start">
+        {/* Left side - Score */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="bg-black/60 backdrop-blur-sm rounded-2xl px-6 py-3 flex items-center gap-3"
+        >
+          <Trophy className="w-6 h-6 text-yellow-400" />
+          <div>
+            <div className="text-xs text-gray-300">Score</div>
+            <div className="text-2xl font-bold text-white">{score}</div>
+          </div>
+        </motion.div>
+
+        {/* Right side - Distance & Coins */}
+        <div className="flex flex-col gap-3">
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="bg-black/60 backdrop-blur-sm rounded-2xl px-6 py-3 flex items-center gap-3"
+          >
+            <Target className="w-6 h-6 text-blue-400" />
+            <div>
+              <div className="text-xs text-gray-300">Distance</div>
+              <div className="text-2xl font-bold text-white">{distance}m</div>
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.1 }}
+            className="bg-black/60 backdrop-blur-sm rounded-2xl px-6 py-3 flex items-center gap-3"
+          >
+            <Coins className="w-6 h-6 text-yellow-400" />
+            <div>
+              <div className="text-xs text-gray-300">Coins</div>
+              <div className="text-2xl font-bold text-white">{coins}</div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Active Power-ups */}
+      <AnimatePresence>
+        {activePowerUps && Object.keys(activePowerUps).filter(key => activePowerUps[key]).length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="absolute top-24 left-1/2 -translate-x-1/2 flex gap-3"
+          >
+            {Object.keys(activePowerUps).filter(key => activePowerUps[key]).map(powerUpKey => {
+              const powerUp = powerUpIcons[powerUpKey];
+              const Icon = powerUp.icon;
+              return (
+                <motion.div
+                  key={powerUpKey}
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  exit={{ scale: 0 }}
+                  className="bg-black/70 backdrop-blur-sm rounded-xl px-4 py-2 flex items-center gap-2"
+                >
+                  <Icon className={`w-5 h-5 ${powerUp.color}`} />
+                  <span className="text-white text-sm font-semibold">{powerUp.label}</span>
+                </motion.div>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile controls hint */}
+      <div className="md:hidden absolute bottom-8 left-0 right-0 text-center">
+        <div className="bg-black/60 backdrop-blur-sm rounded-2xl px-6 py-3 inline-block text-white text-sm">
+          Swipe ← → ↑ ↓ to control
+        </div>
+      </div>
+    </div>
+  );
+}

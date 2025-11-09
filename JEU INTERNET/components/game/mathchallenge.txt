@@ -1,0 +1,120 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { motion, AnimatePresence } from 'framer-motion';
+import { Sparkles, Check, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export default function MathChallenge({ question, onAnswer, questionNumber, totalQuestions }) {
+  const [userAnswer, setUserAnswer] = useState('');
+  const [feedback, setFeedback] = useState(null);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const isCorrect = parseInt(userAnswer) === question.answer;
+    setFeedback(isCorrect ? 'correct' : 'incorrect');
+    
+    setTimeout(() => {
+      onAnswer(isCorrect);
+      setUserAnswer('');
+      setFeedback(null);
+    }, 1500);
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+    >
+      <Card className="border-none shadow-2xl overflow-hidden">
+        <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-4">
+          <div className="flex items-center justify-between text-white">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5" />
+              <span className="font-semibold">Question {questionNumber} of {totalQuestions}</span>
+            </div>
+            <div className="text-sm font-medium">
+              {Math.round((questionNumber / totalQuestions) * 100)}%
+            </div>
+          </div>
+        </div>
+
+        <CardContent className="p-8">
+          <AnimatePresence mode="wait">
+            {!feedback ? (
+              <motion.div
+                key="question"
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.8, opacity: 0 }}
+              >
+                <div className="text-center mb-8">
+                  <div className="text-6xl font-bold text-gray-800 mb-4">
+                    {question.num1} {question.operator} {question.num2} = ?
+                  </div>
+                  <div className="text-gray-500 text-sm">
+                    Solve this problem!
+                  </div>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <Input
+                    type="number"
+                    value={userAnswer}
+                    onChange={(e) => setUserAnswer(e.target.value)}
+                    placeholder="Type your answer..."
+                    className="text-center text-3xl h-16 font-bold"
+                    autoFocus
+                  />
+                  <Button
+                    type="submit"
+                    className="w-full h-14 text-lg bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600"
+                    disabled={!userAnswer}
+                  >
+                    Submit Answer
+                  </Button>
+                </form>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="feedback"
+                initial={{ scale: 0.5, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.5, opacity: 0 }}
+                className="text-center py-12"
+              >
+                {feedback === 'correct' ? (
+                  <>
+                    <motion.div
+                      animate={{ rotate: [0, 360], scale: [1, 1.2, 1] }}
+                      transition={{ duration: 0.5 }}
+                      className="inline-flex items-center justify-center w-24 h-24 bg-green-500 rounded-full mb-4"
+                    >
+                      <Check className="w-12 h-12 text-white" />
+                    </motion.div>
+                    <div className="text-4xl font-bold text-green-600 mb-2">Correct!</div>
+                    <div className="text-gray-600">Great job! 🎉</div>
+                  </>
+                ) : (
+                  <>
+                    <motion.div
+                      animate={{ rotate: [0, -10, 10, -10, 0], scale: [1, 1.1, 1] }}
+                      transition={{ duration: 0.5 }}
+                      className="inline-flex items-center justify-center w-24 h-24 bg-red-500 rounded-full mb-4"
+                    >
+                      <X className="w-12 h-12 text-white" />
+                    </motion.div>
+                    <div className="text-4xl font-bold text-red-600 mb-2">Not quite!</div>
+                    <div className="text-gray-600">The answer was {question.answer}</div>
+                  </>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
